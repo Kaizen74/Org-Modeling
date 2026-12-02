@@ -404,7 +404,15 @@ def s_structure():
     ret = ok(c.get("/compass/return", params={"link": "Belmar"}))
     ours = {f["ref"]: f for f in ret["findings"] if f["kind"] == "role_family"}
     check("families: Belmar head-counts 2, 5, 1, 0, 0, 2", [ours[r]["metrics"]["headcount"] for r in sorted(ours)] == [2, 5, 1, 0, 0, 2])
-    check("families: field for field as the Compass sample", ours == {r: f for r, f in sample_by.items() if f["kind"] == "role_family"})
+    extra = ("titles", "anchor_refs")  # OM1: job titles held in the unit, and the Compass roles they match
+    check("families: field for field as the Compass sample",
+          {r: {k: v for k, v in f.items() if k not in extra} for r, f in ours.items()} == {r: f for r, f in sample_by.items() if f["kind"] == "role_family"})
+    check("families: job titles held in Belmar on each family", {r: f["titles"] for r, f in ours.items()} == {
+        "RF-01": ["Load Control / Weight & Balance Officer"], "RF-02": ["Ramp Agent", "Shift Supervisor"],
+        "RF-03": ["Head of Pricing / Revenue Management"], "RF-04": [], "RF-05": [], "RF-06": ["Finance Analyst", "Finance Controller"]})
+    check("families: Compass roles the titles were matched to", ours["RF-01"].get("anchor_refs") == ["RL-003"] and ours["RF-03"].get("anchor_refs") == ["RL-011"]
+          and "anchor_refs" not in ours["RF-06"])
+    check("families: the .txt file lists the job titles", "Job titles: Ramp Agent; Shift Supervisor" in c.get("/compass/return.txt", params={"link": "Belmar"}).text)
     check("privacy: no names or Employee IDs in Belmar's file", not private.search(json.dumps(ret) + c.get("/compass/return.txt", params={"link": "Belmar"}).text))
     v = ok(c.post("/structure/families/RF-05/merge", json={"with_ref": "RF-04"}))
     check("families: merge keeps the older ID", v["kept"] == "RF-04" and "RF-05" not in {f["ref"] for f in v["families"]})

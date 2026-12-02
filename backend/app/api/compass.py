@@ -137,12 +137,18 @@ def _scrubbed(analysis: OrgAnalysis, findings: List[Dict]) -> List[Dict]:
     # Purely numeric or very short IDs can't identify anyone in a sentence, and would match figures
     ids = sorted({str(e.get("employee_id") or "") for e in employees}, key=len, reverse=True)
     ids = [i for i in ids if len(i) >= 3 and not i.isdigit() and i not in names]
+    def clean(text: str) -> str:
+        text = without_names(text or "", names)
+        for i in ids:
+            text = re.sub(rf"(?<![\w-]){re.escape(i)}(?![\w-])", "[an employee]", text)
+        return text
+
     for f in findings:
         for field in ("title", "detail", "source_note"):
-            text = without_names(f[field] or "", names)
-            for i in ids:
-                text = re.sub(rf"(?<![\w-]){re.escape(i)}(?![\w-])", "[an employee]", text)
-            f[field] = text
+            f[field] = clean(f[field])
+        if "titles" in f:
+            # A job title that contains a name or an Employee ID is left out, never rewritten
+            f["titles"] = [t for t in f["titles"] if clean(t) == t]
     return findings
 
 
@@ -166,8 +172,10 @@ async def link_findings(analysis: OrgAnalysis, country: str, db: AsyncSession) -
                       "compass_status": cell["compass_status"], "status_confirmed": cell["status_confirmed"]})
     clusters = {r["ref"]: r["cluster_ref"] for r in view["roles"]}
     inputs = await load_inputs(analysis, db)
+    whole = await get_engagement(analysis, db)
     families = rf.unit_findings(country, analysis.raw_data["employees"], (inputs.families if inputs else None) or [],
-                                (inputs.family_reasons if inputs else None) or {}, row["headcount"] if row else 0)
+                                (inputs.family_reasons if inputs else None) or {}, row["headcount"] if row else 0,
+                                role_matches=(whole.role_matches if whole else None) or {})
     findings = cs.country_findings(country, row, cells, clusters, link.grades or {}, link.relates or {}, families)
     return {"link": {"country": country, "key": link.key, "label": cs.link_label(country)},
             "findings": _scrubbed(analysis, findings), "left_out_not_matched": left_out}

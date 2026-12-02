@@ -251,8 +251,29 @@ def retire(families: List[Dict], reasons: Dict, ref: str):
     return families, reasons
 
 
-def unit_findings(unit: str, employees: List[Dict], families: List[Dict], reasons: Dict, unit_people: int) -> List[Dict]:
-    """One role_family finding per family for a unit's file, including families with nobody there (0 = absent)."""
+MAX_TITLE_LENGTH = 80  # the other apps drop longer job titles; a shortened one would match nothing
+
+
+def unit_titles(employees: List[Dict], titles: List[str], unit: str) -> List[str]:
+    """The family's job titles held by at least one person in the unit, sorted (titles only, never names)."""
+    wanted = {t.strip() for t in titles}
+    held = {str(e.get("job_title", "")).strip() for e in employees if (e.get("country") or "") == unit}
+    return sorted(t for t in wanted & held if len(t) <= MAX_TITLE_LENGTH)
+
+
+def anchor_refs(titles: List[str], role_matches: Optional[Dict[str, List[str]]]) -> List[str]:
+    """Compass anchor roles (RL-nnn) whose confirmed job-title match shares a title with the family."""
+    wanted = set(titles or [])
+    return sorted(ref for ref, matched in (role_matches or {}).items() if wanted & set(matched or []))
+
+
+def unit_findings(unit: str, employees: List[Dict], families: List[Dict], reasons: Dict, unit_people: int,
+                  role_matches: Optional[Dict[str, List[str]]] = None) -> List[Dict]:
+    """
+    One role_family finding per family for a unit's file, including families with nobody there (0 = absent).
+    Each carries `titles` (the family's titles held in this unit) so other apps can match the job titles
+    they find in documents to the family, and `anchor_refs` when the family's titles match Compass roles.
+    """
     out = []
     for f in sorted(active(families), key=lambda x: ref_number(x["ref"])):
         if not f.get("titles"):
@@ -267,7 +288,11 @@ def unit_findings(unit: str, employees: List[Dict], families: List[Dict], reason
             "evidence_class": "OBSERVABLE", "suggested_grade": "confirmed",
             "relates_to_default": list(f.get("relates_to") or []),
             "source_note": f"Grouped from job titles in the uploaded org file ({unit_people} people in {unit}).",
+            "titles": unit_titles(employees, f.get("titles", []), unit),
         }
+        anchors = anchor_refs(f.get("titles", []), role_matches)
+        if anchors:
+            finding["anchor_refs"] = anchors
         if r.get("reason_class") in REASON_CLASSES:
             finding["reason_class"] = r["reason_class"]
             if r.get("compared_with"):

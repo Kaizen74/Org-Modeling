@@ -381,7 +381,44 @@ async def test_role_families_in_belmars_file_match_the_sample(client: AsyncClien
     ours = {f["ref"]: f for f in (await belmar_file(client))["findings"] if f["kind"] == "role_family"}
     sample = {f["ref"]: f for f in SAMPLE["findings"] if f["kind"] == "role_family"}
     assert [ours[r]["metrics"]["headcount"] for r in sorted(ours)] == [2, 5, 1, 0, 0, 2]
-    assert ours == sample  # field for field
+    # Field for field with the Compass sample, plus the job titles held in Belmar (OM1)
+    assert {r: {k: v for k, v in f.items() if k != "titles"} for r, f in ours.items()} == sample
+    assert {r: f["titles"] for r, f in ours.items()} == BELMAR_TITLES
+
+
+BELMAR_TITLES = {
+    "RF-01": ["Load Control / Weight & Balance Officer"], "RF-02": ["Ramp Agent", "Shift Supervisor"],
+    "RF-03": ["Head of Pricing / Revenue Management"], "RF-04": [], "RF-05": [],
+    "RF-06": ["Finance Analyst", "Finance Controller"]}
+
+
+@pytest.mark.asyncio
+async def test_role_family_titles_are_job_titles_only(client: AsyncClient):
+    """OM1: titles are those held in the unit, sorted, at most 80 characters, never a name or an Employee ID."""
+    long_title = "Senior Specialist, " + "Ground Handling Operations Planning and Control " * 2
+    named = "Assistant to BE Person 031"
+    text = ORG_TEXT.rstrip("\n") + "\n" + "\n".join([
+        f'E901,BE Person 901,"{long_title.strip()}",G9,9,BE Person 031,E031,Operations,Belmar,40000,Operational',
+        f"E902,BE Person 902,{named},G9,9,BE Person 031,E031,Operations,Belmar,40000,Operational"]) + "\n"
+    await upload(client, text)
+    await confirm_prd_families(client)
+    r = await client.post("/api/v1/structure/families/move", json={"titles": [long_title.strip(), named], "to": "RF-02"})
+    assert r.status_code == 200, r.text
+    await link(client, "Belmar")
+    found = {f["ref"]: f for f in (await belmar_file(client))["findings"] if f["kind"] == "role_family"}
+    assert found["RF-02"]["titles"] == ["Ramp Agent", "Shift Supervisor"]  # the long and the named title are left out
+    for f in found.values():
+        assert f["titles"] == sorted(f["titles"]) and all(len(t) <= 80 for t in f["titles"])
+        assert not any(PRIVATE.search(t) for t in f["titles"])
+    assert not any("anchor_refs" in f for f in found.values())  # no Compass role match confirmed yet
+
+    # Once the Compass roles are matched, families carry the anchor roles their titles were matched to
+    await client.post("/api/v1/compass/roles/accept-exact")
+    found = {f["ref"]: f for f in (await belmar_file(client))["findings"] if f["kind"] == "role_family"}
+    assert {r: f.get("anchor_refs") for r, f in found.items()} == {
+        "RF-01": ["RL-003"], "RF-02": None, "RF-03": ["RL-011"], "RF-04": ["RL-007"], "RF-05": ["RL-004"], "RF-06": None}
+    text_file = (await client.get("/api/v1/compass/return.txt", params={"link": "Belmar"})).text
+    assert "Job titles: Ramp Agent; Shift Supervisor" in text_file and "anchor roles: " in text_file
 
 
 @pytest.mark.asyncio

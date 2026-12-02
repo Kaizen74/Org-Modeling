@@ -946,7 +946,7 @@ export interface Hypothesis {
 
 export interface SharedFinding {
   ref: string;
-  kind: 'structural_baseline' | 'role_reason' | 'work_activity' | 'hypothesis' | 'option_score';
+  kind: 'structural_baseline' | 'role_family' | 'role_reason' | 'work_activity' | 'hypothesis' | 'option_score';
   topic?: 'role_presence' | 'role_reason' | 'decision_right' | 'way_of_working';
   reason_class?: ReasonClass;
   compared_with?: string;
@@ -959,6 +959,10 @@ export interface SharedFinding {
   grade_set_by_you: boolean;
   relates_to: string[];
   source_note: string;
+  /** Role families: the family's job titles held in this unit (never names) */
+  titles?: string[];
+  /** Role families: Compass anchor roles (RL-nnn) the family's titles were matched to */
+  anchor_refs?: string[];
 }
 
 export interface CompassState {
