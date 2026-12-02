@@ -394,10 +394,12 @@ await step('role families: confirm six from suggestions, why RF-03 is only in Be
   await shot('14-role-families');
 });
 
-await step('role families: Belmar export matches the Compass sample field for field', async () => {
+await step('role families: Belmar export matches the Compass sample field for field, plus job titles', async () => {
   await go('/implementation');
   await page.getByRole('group', { name: 'Which file to export' }).getByRole('button', { name: /Belmar · MERIDIANBE/ }).click();
   await waitText(/Pricing and revenue management/);
+  await page.locator('[data-titles="RF-02"]').filter({ hasText: 'Job titles: Ramp Agent; Shift Supervisor' }).waitFor();
+  await page.locator('[data-titles="RF-04"]').filter({ hasText: 'No job title in this family here' }).waitFor();
   const href = await page.getByRole('link', { name: /Download Belmar's file/ }).getAttribute('href');
   const ret = await (await page.request.get(base + href)).json();
   const sample = JSON.parse(readFileSync(join(countriesDir, 'belmar_return_org_modeling.json'), 'utf8'));
@@ -407,7 +409,10 @@ await step('role families: Belmar export matches the Compass sample field for fi
   for (const ref of Object.keys(theirs)) {
     if (!ours[ref]) throw new Error(`${ref} missing`);
     for (const k of Object.keys(theirs[ref])) if (JSON.stringify(ours[ref][k]) !== JSON.stringify(theirs[ref][k])) throw new Error(`${ref}.${k}: ${JSON.stringify(ours[ref][k])} vs ${JSON.stringify(theirs[ref][k])}`);
-    if (Object.keys(ours[ref]).length !== Object.keys(theirs[ref]).length) throw new Error(`${ref} has extra fields: ${canon(ours[ref])}`);
+    // The only extra fields allowed are the job titles (always) and the Compass roles they match (when any)
+    const extra = Object.keys(ours[ref]).filter((k) => !(k in theirs[ref]));
+    if (extra.some((k) => k !== 'titles' && k !== 'anchor_refs') || !Array.isArray(ours[ref].titles)) throw new Error(`${ref} fields: ${canon(ours[ref])}`);
+    if (ours[ref].titles.some((t) => t.length > 80)) throw new Error(`${ref} has a title over 80 characters`);
   }
   const m = ret.findings.find((f) => f.ref === 'baseline.layers').metrics;
   if (m.total_cost !== 2263000 || m.median_span !== 2 || m.spans_within !== 1) throw new Error(`metrics wrong: ${JSON.stringify(m)}`);

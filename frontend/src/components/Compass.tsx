@@ -363,7 +363,7 @@ export function HypothesisRegister({ state, onChange }: { state: CompassState; o
 // ------------------------------------------------------------------ findings to send back
 
 const KIND_LABEL: Record<string, string> = {
-  structural_baseline: 'Structural baseline', role_reason: 'Why a role exists or is missing', work_activity: 'Work activity',
+  structural_baseline: 'Structural baseline', role_family: 'Role family', role_reason: 'Why a role exists or is missing', work_activity: 'Work activity',
   hypothesis: 'Hypothesis', option_score: 'Option score',
 };
 const REASON_WORD: Record<string, string> = { required: 'Required', chosen: 'Chosen', inherited: 'Inherited', unknown: 'Not known yet' };
@@ -448,6 +448,12 @@ export function FindingsRegister({ state, onChange }: { state: CompassState; onC
               <p className="font-medium text-ink">{f.title}{f.figure && <span className="font-normal text-secondary"> — {f.figure}</span>}</p>
               {f.reason_class && <p className="mt-0.5 text-xs font-semibold text-ink">{REASON_WORD[f.reason_class]}{f.compared_with && <span className="font-normal text-secondary"> · compared with {f.compared_with}</span>}</p>}
               {f.detail && <p className="mt-0.5 text-secondary">{f.detail}</p>}
+              {f.titles && (
+                <p className="mt-0.5 text-xs text-secondary" data-titles={f.ref}>
+                  {f.titles.length ? <>Job titles: {f.titles.join('; ')}</> : <span className="text-faint">No job title in this family here</span>}
+                  {f.anchor_refs && f.anchor_refs.length > 0 && <span className="text-faint"> · Compass roles {f.anchor_refs.join(', ')}</span>}
+                </p>
+              )}
               <p className="mt-0.5 text-xs text-faint">Rests on: {f.source_note}</p>
             </div>
             <div className="space-y-2">

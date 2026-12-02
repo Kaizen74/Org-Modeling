@@ -26,9 +26,9 @@ GRADE_LABELS = {"confirmed": "Confirmed", "indicated": "Indicated", "hypothesis"
 # Suggested default only: the grade is the assessor's judgement
 EVIDENCE_TO_GRADE = {"OBSERVABLE": "confirmed", "PERCEPTUAL": "indicated", "MODEL-INFERRED": "hypothesis"}
 HYPOTHESIS_STATUSES = ["open", "supported", "refuted"]
-FINDING_KINDS = ["structural_baseline", "role_reason", "work_activity", "hypothesis", "option_score"]
+FINDING_KINDS = ["structural_baseline", "role_family", "role_reason", "work_activity", "hypothesis", "option_score"]
 # Optional fields a finding carries when they apply (country files)
-OPTIONAL_FINDING_FIELDS = ("topic", "reason_class", "compared_with", "metrics")
+OPTIONAL_FINDING_FIELDS = ("topic", "reason_class", "compared_with", "metrics", "anchor_refs")
 
 
 def suggested_grade(evidence_class: Optional[str]) -> Optional[str]:
@@ -473,7 +473,9 @@ def build_return(engagement_key: Optional[str], findings: List[Dict], country: s
         "findings": [
             {"ref": f["ref"], "kind": f["kind"], "title": f["title"], "detail": f["detail"], "grade": f["grade"],
              "figure": f["figure"], "relates_to": f["relates_to"], "source_note": f["source_note"],
-             **{k: f[k] for k in OPTIONAL_FINDING_FIELDS if f.get(k)}}
+             **{k: f[k] for k in OPTIONAL_FINDING_FIELDS if f.get(k)},
+             # Job titles on role families, even when none are held in this unit (an empty list says so)
+             **({"titles": list(f["titles"])} if "titles" in f else {})}
             for f in findings
         ],
     }
@@ -654,7 +656,7 @@ def figures_line(m: Dict) -> str:
 
 def return_as_text(ret: Dict) -> str:
     """The same content as the return file, for reading or uploading as a document."""
-    kind_titles = {"structural_baseline": "Structural baseline", "role_reason": "Compass roles: why they exist or are missing",
+    kind_titles = {"structural_baseline": "Structural baseline", "role_family": "Role families", "role_reason": "Compass roles: why they exist or are missing",
                    "work_activity": "Work activities", "hypothesis": "Operating-model hypotheses", "option_score": "Options compared"}
     reason_words = {"required": "Required", "chosen": "Chosen", "inherited": "Inherited", "unknown": "Not known yet"}
     key = ret.get("engagement_key")
@@ -678,6 +680,10 @@ def return_as_text(ret: Dict) -> str:
                              + (f", compared with {f['compared_with']}" if f.get("compared_with") else ""))
             if f["detail"]:
                 lines.append(f"  {f['detail']}")
+            if f.get("titles"):
+                lines.append("  Job titles: " + "; ".join(f["titles"]))
+            if f.get("anchor_refs"):
+                lines.append("  Compass anchor roles: " + ", ".join(f"{key}:{r}" if key else r for r in f["anchor_refs"]))
             if f["relates_to"]:
                 lines.append("  Relates to: " + ", ".join(f"{key}:{r}" if key else r for r in f["relates_to"]))
             lines.append("")
