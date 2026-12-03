@@ -1304,7 +1304,30 @@
       "name": "Bid to contract renewal",
       "process_kpi": "Win rate on renewals; days from bid request to signed contract",
       "reason": "",
-      "process_owner": ""
+      "process_owner": "",
+      "stages": [
+        {
+          "ref": "ST-1",
+          "name": "Request and qualify",
+          "order": 1,
+          "starts_when": "The customer asks to renew",
+          "ends_when": "The renewal is qualified"
+        },
+        {
+          "ref": "ST-2",
+          "name": "Price and approve",
+          "order": 2,
+          "starts_when": "The bid pack is ready",
+          "ends_when": "The price is approved"
+        },
+        {
+          "ref": "ST-3",
+          "name": "Offer and sign",
+          "order": 3,
+          "starts_when": "The offer is sent",
+          "ends_when": "The contract is signed"
+        }
+      ]
     }
   ],
   "exclusions": [],
@@ -1438,6 +1461,30 @@
           "name": "MERIDIANBE VS-01 Bid to contract renewal",
           "process_name": "Bid to contract renewal",
           "process_kpi": "Win rate on renewals; days from bid request to signed contract",
+          "pilot_ref": "VS-01",
+          "stages": [
+            {
+              "ref": "ST-1",
+              "name": "Request and qualify",
+              "order": 1,
+              "starts_when": "The customer asks to renew",
+              "ends_when": "The renewal is qualified"
+            },
+            {
+              "ref": "ST-2",
+              "name": "Price and approve",
+              "order": 2,
+              "starts_when": "The bid pack is ready",
+              "ends_when": "The price is approved"
+            },
+            {
+              "ref": "ST-3",
+              "name": "Offer and sign",
+              "order": 3,
+              "starts_when": "The offer is sent",
+              "ends_when": "The contract is signed"
+            }
+          ],
           "industry": "Aviation, Logistics & Transportation",
           "in_scope_roles": [
             "Head of Pricing / Revenue Management",

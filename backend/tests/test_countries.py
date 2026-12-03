@@ -383,3 +383,23 @@ def test_open_readiness_items_read_as_sentences():
     w = next(x for x in warnings if "not ready" in x)
     assert "{" not in w and "'check'" not in w
     assert "Baseline version saved (Use “Save version” to freeze the baseline the scoreboard measures against) — required" in w
+
+
+@pytest.mark.asyncio
+async def test_pilot_stages_in_the_packets_are_read_cleanly(client: AsyncClient):
+    """Compass CC1: pilots carry `stages`. They are Process Map Studio's to use; this app links to the pilot (VS-nn) only."""
+    assert all(p["stages"] for c in ("Arden", "Belmar") for p in PACKETS[c]["pilots"])  # the samples are the current ones
+    await _upload_countries(client)
+    for c in ("Arden", "Belmar"):
+        pre = (await client.post("/api/v1/compass/preview", json={"packet": PACKETS[c]})).json()
+        # Only the sample's own "not ready" flag (Belmar); nothing about pilots or stages
+        assert pre["ok"] and not pre["errors"], (c, pre["errors"])
+        assert not any("pilot '" in w or "stage" in w.lower() for w in pre["warnings"]), (c, pre["warnings"])
+        await client.post("/api/v1/compass/import", json={"packet": PACKETS[c]})
+    refs = {r["ref"]: r["label"] for r in (await client.get("/api/v1/compass")).json()["refs"]}
+    assert refs["VS-01"] == "Bid to contract renewal" and refs["VS-02"] == "Roster to shift cover"
+    # Stage refs (ST-n) repeat in every pilot, so they are never offered as a Compass ID to link a finding to
+    assert not any(r.startswith("ST-") for r in refs)
+    for link in ("Arden", "Belmar", ""):
+        ret = (await client.get("/api/v1/compass/return", params={"link": link})).json()
+        assert "stages" not in json.dumps(ret) and "ST-1" not in json.dumps(ret)
