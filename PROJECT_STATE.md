@@ -5,6 +5,8 @@
 An Organizational Design Analyzer for an OD practitioner: upload an org-structure CSV, diagnose the current state (spans, layers, costs, health, work activities), ideate and compare potential structures (7-archetype framework, scenarios) against the business strategy, and surface implementation implications — in a web app (FastAPI backend + React frontend) styled after the owner's OrgDesign Playbook.
 
 ## Current status
+*2026-12-03.* Change request C: Arden and Belmar test packets refreshed from the Compass samples (pilots carry `stages`); a new test checks they import cleanly and that stages never become link IDs or leak into return files. No app code changed.
+
 *2026-12-02.* Process Map Studio change request OM1: role_family findings in unit files carry `titles` (job titles held in that unit) and, when matched, `anchor_refs` (Compass RL refs); the .txt file now includes role families with their titles; the findings register shows them. Checked against the Compass's own import code (no errors; identical to its sample after normalising). OM2 not built (marked later, optional).
 
 *2026-11-26.* Follow-up to the owner's real SATS files: the import now recognises a Compass workspace save and says to use Hand-off → Download the full packet; the Role families screen is a grouping workbench (search, multi-select, drag and drop, New family drop zone, Move-to bar, atomic moves); suggestions set aside HRIS abbreviations and grade words. `./run_checks.sh`: 146 backend tests, mock journey 135 backend + 32 browser checks, all green.
@@ -33,6 +35,7 @@ Phase 5
 - [x] P5 Restyle remaining pages in the Playbook style
 
 ## Done (all sessions)
+- 2026-12-03: Refreshed Compass test packets (pilot stages, CC1)
 - 2026-12-02: OM1 — job titles and anchor roles on role-family findings
 - 2026-10-22: Approved 5-phase upgrade — accuracy fixes (ID-keyed people, chain-based layers, work-type span benchmarks, transparent health score, weighted archetype scoring, current Claude model, no names to AI), Playbook redesign, department view, new org chart, consolidated work activities with five-dimension tags, Scenario Studio, option comparison, real-unit archetype diagrams, optional AI-role overlay, implementation implications, board pack
 - 2024-12: Core app — CSV parser, metrics engine, dashboard, org chart, grades config, Claude API settings
